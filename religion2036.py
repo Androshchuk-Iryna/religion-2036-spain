@@ -39,7 +39,8 @@ VARS = {
     "weight": "S017",    # original weight
     "believe": "F050",   # believe in: God
     "belong": "F024",    # belong to a religious denomination
-    "denom": "F025",     # religious denomination (fallback for belonging)
+    "denom": "F025",     # religious denomination, major groups (harmonised)
+    "denom_detail": "F025_WVS",  # religious denomination, detailed WVS codes
     "attend": "F028",    # how often attend religious services
 }
 
@@ -57,7 +58,7 @@ KNOTS = (1930, 1950, 1970)
 
 # --------------------------------------------------------------- 1. loading
 def find_data_file(data_dir: str | Path = "data") -> Path:
-    """Return the ZA7503 .dta in data_dir, unzipping it first if needed."""
+    """Return the trend-file .dta in data_dir, unzipping it first if needed."""
     data_dir = Path(data_dir)
     dtas = sorted(data_dir.glob("**/*.dta"))
     if not dtas:
@@ -68,8 +69,8 @@ def find_data_file(data_dir: str | Path = "data") -> Path:
         dtas = sorted(data_dir.glob("**/*.dta"))
     if not dtas:
         raise FileNotFoundError(
-            "No .dta file in ./data. Download ZA7503 (EVS Trend File 1981-2017) "
-            "from GESIS and put it there."
+            "No .dta file in ./data. Download the WVS Trend File 1981-2022 (Stata) "
+            "from https://www.worldvaluessurvey.org/WVSEVStrend.jsp and put it there."
         )
     return dtas[0]
 
@@ -148,19 +149,27 @@ def recode(raw: pd.DataFrame, labels: dict) -> pd.DataFrame:
     yes = _codes_matching(labels.get(v["believe"], {1: "yes", 0: "no"}), r"^\s*yes")
     df["believe"] = _binary(raw[v["believe"]], yes or {1})
 
-    # Belonging: any denomination on F025 (0 = "Do not belong to a denomination").
-    # F025 is used for every wave because F024 (yes/no) was asked only in 1990
-    # in the WVS file. A wave in which nobody is coded "do not belong" did not
-    # offer that answer, so belonging is not comparable there -> set to missing.
+    # Belonging: any denomination. Non-belonging = F025 "Do not belong to a
+    # denomination" OR, in the detailed WVS variable F025_WVS, a secular code
+    # (non-religious / agnostic / atheist). The second condition matters for
+    # Spain 2000: there the harmonised F025 codes all 188 "Non-religious"
+    # respondents as Roman Catholic (a harmonisation artefact; the national
+    # file in the IHSN catalogue lists "None" = 188). In every other Spanish
+    # wave both variables agree exactly.
+    # F024 (yes/no) is not used: in the WVS file it was asked only in 1990.
     s = raw[v["denom"]].where(raw[v["denom"]] >= 0)
     none = _codes_matching(labels.get(v["denom"], {}), r"do not belong|^\s*none|no denomination") or {0}
-    df["belong"] = (~s.isin(none)).astype(float).where(s.notna())
-    self_check = s.isin(none).groupby(df["year"]).sum()
-    bad_years = list(self_check[self_check == 0].index)
-    if bad_years:
-        print("Belonging set to missing (no 'do not belong' answers recorded):",
-              [int(y) for y in bad_years])
-        df.loc[df["year"].isin(bad_years), "belong"] = np.nan
+    non_belong = s.isin(none)
+    if v["denom_detail"] in raw:
+        secular = _codes_matching(labels.get(v["denom_detail"], {}),
+                                  r"non.?religious|agnostic|atheist|secular") or {100000020}
+        fixed = raw[v["denom_detail"]].isin(secular) & ~non_belong & s.notna()
+        if fixed.any():
+            print("Recoded to 'does not belong' via F025_WVS (secular code but a "
+                  "denomination in F025):",
+                  {int(k): int(n) for k, n in fixed.groupby(raw[v["year"]]).sum().items() if n})
+        non_belong = non_belong | fixed
+    df["belong"] = (~non_belong).astype(float).where(s.notna())
     if v["belong"] in raw:
         f24 = raw[v["belong"]].where(raw[v["belong"]] >= 0)
         both = f24.notna() & df["belong"].notna()
@@ -256,11 +265,12 @@ VARIANTS = {
 }
 
 
-def variant_share(df_fit, dim, target, target_year, last_obs_year, max_obs_birth, variant):
+def variant_share(df_fit, dim, target, target_year, max_obs_birth, variant):
     """Predicted population share for a target population under one variant.
 
     target: DataFrame with columns birth, weight (the population to predict for).
-    last_obs_year: latest survey year in df_fit (period is held there in A and B).
+    In A and B the period term is held at the latest year in which `dim` was
+    observed (the cohort-only models ignore it anyway); in C it moves to target_year.
     """
     birth = target["birth"].values
     last_obs_year = df_fit.loc[df_fit[dim].notna(), "year"].max()
@@ -289,7 +299,6 @@ def forecast(df: pd.DataFrame, target_year: int = TARGET_YEAR,
              n_boot: int = N_BOOT, seed: int = SEED) -> pd.DataFrame:
     """Point estimate + bootstrap 90% interval for every dimension x variant."""
     rng = np.random.default_rng(seed)
-    last_year = df["year"].max()
     max_birth = df["birth"].max()
     pop = target_population(df, target_year)
 
@@ -303,8 +312,8 @@ def forecast(df: pd.DataFrame, target_year: int = TARGET_YEAR,
     rows = []
     for dim in DIMENSIONS:
         for var in VARIANTS:
-            point = variant_share(df, dim, pop, target_year, last_year, max_birth, var)
-            boots = [variant_share(bs, dim, pop, target_year, last_year,
+            point = variant_share(df, dim, pop, target_year, max_birth, var)
+            boots = [variant_share(bs, dim, pop, target_year,
                                    bs["birth"].max(), var) for bs in samples]
             lo, hi = np.percentile(boots, [5, 95])
             rows.append({"dimension": dim, "variant": var,
@@ -456,7 +465,7 @@ def plot_trend_and_forecast(by_wave: pd.DataFrame, fc: pd.DataFrame,
             col = VARIANT_COLORS[r["variant"]]
             ax.plot([x, x], [r["lo90"] * 100, r["hi90"] * 100], color=col, lw=2,
                     solid_capstyle="round")
-            ax.plot(x, r["point"] * 100, "o", color=col, ms=8, mec="white", mew=1.5,
+            ax.plot(x, r["point"] * 100, "o", color=col, ms=6, mec="white", mew=1.2,
                     label=r["variant"].split("_", 1)[0] + ": " +
                     {"A": "cohorts frozen", "B": "cohort replacement",
                      "C": "replacement + within-cohort drift"}[r["variant"][0]])
@@ -471,8 +480,8 @@ def plot_trend_and_forecast(by_wave: pd.DataFrame, fc: pd.DataFrame,
                  "estimate, bars = 90% bootstrap interval)", x=0.01, ha="left",
                  fontsize=13, color=INK)
     fig.text(0.01, -0.02, f"Source: {SOURCE}; own projection. Believing was not asked "
-             "in 2007; belonging is not comparable in 2000 (no 'none' option), so those "
-             "points are skipped.",
+             "in 2007, so that point is skipped. For practice the 90% intervals are "
+             "narrow and partly hidden behind the dots (see forecast table).",
              fontsize=8, color=INK2)
     fig.tight_layout()
     fig.savefig(path, dpi=160, bbox_inches="tight")
