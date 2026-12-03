@@ -10,7 +10,7 @@
 
 ## 1. Tool / tier / date
 
-Claude (claude.ai), Max tier, model Claude Opus 5.5 — 2026-12-03. One conversation, used as an agent: it wrote and ran the Python code in its own sandbox, made the figures and drafted the text files.
+Claude (claude.ai), Max tier, model Claude Opus 5.5 — 2026-12-03. One conversation, used as an agent: it wrote and ran the Python code in its own sandbox, made the figures and drafted the text files. At my request (prompt 12) it also launched a separate, independent Claude sub-agent that had not seen the work, to re-check the data, code, numbers and sources.
 
 ## 2. Exact prompts used
 
@@ -81,28 +81,65 @@ Verbatim, in order, typos kept. Prompt 1 is the message I marked as the start of
 
 > окей мені також не подобається так як ти пропонуєш пушити там має принаймні бути git A і я хочу чтворити репозиторій через термінал
 
-<!-- PROMPTS_CONTINUE -->
+**Prompt 11**
+
+> що має міститися в My forecast
+
+**Prompt 12**
+
+> окей поки я пишу forcast будь ласка прожзени незалежним агентом щоб він ще раз все перпевірив не створюй поки файли я ще не закінчила щоб пушити
+
+**Prompt 13** *[my draft of MY_FORECAST.md, asking for feedback]*
+
+> і ось тобі мій forcast До 2036 року я ставлю believing на ~52–55%, belonging на ~50–56% і practice на ~5–7%. Це нижня половина діапазону моделі, а для belonging навіть нижче за весь діапазон. Головна причина в тому, що модель недооцінює відхід від церкви протягом життя: заміна поколінь задає лише нижню межу (молоді когорти вже на рівні ~60% віри і ~5–7% практики), а когорта 1973–84 за 22 роки втратила ще 18 в.п. католиків. Найшвидше, відносно, падає practice: мінус дві третини, з 20% до ~6%. Back-cast уже завищив її на 4,7 в.п., а когорта 1970-х за 20 років впала з 26% до 10%. Belonging, на відміну від прогнозу моделі, не найповільніший вимір: перестати називатися католиком нічого не коштує, і за CIS 2025 таких лишилося лише ~55%, тож до 2036 belonging і believing, ймовірно, зійдуться на рівні близько половини населення. Прогноз униз можуть потягнути шоки, що б'ють по всіх поколіннях одразу, як скандали з насильством у церкві. Угору його може підняти міграція з Латинської Америки, але переважно belonging, а не practice. У напрямку зміни я впевнена, у рівнях менше: горизонт 25 років, а CIS і WVS ставлять різні питання, тому зовнішні дані підтверджують лише тренд.
+>
+> як думаєш він правдивий ?
+
+**Prompt 14**
+
+> та зроби всі виправлення з forcast
+> і виправи зауваження та помилку агента я з ними теж погоджуюся
+
 
 ## 3. What I did with the output
 
-<!-- TODO Rina: check, edit, add your own cases. Concrete accept / reject / redirect, with why. -->
-
-1. **Redirected the data choice.** Claude flagged that the "EVS/WVS Joint Dataset 2017–2022" (ZA7505) holds only one wave, so it cannot satisfy "at least three waves". I used the EVS Trend File 1981–2017 (ZA7503) instead, which has five waves for Spain.
-2. **Chose the country myself among the options offered.** Claude offered Spain, Ukraine, Great Britain and the Netherlands with trade-offs. I took Spain: five EVS waves, a Catholic country secularizing fast, and not the British example already shown in the lecture.
-3. **Switched the data source.** My GESIS registration did not go through. Claude pointed out that the assignment allows WVSA as well, and that the WVS Trend File 1981–2022 needs no registration. I downloaded it myself. Trade-off accepted: Spain has 5 WVS waves (1990–2011) but no 2017 wave, so the forecast horizon is 25 years. This is stated as a limitation.
-4. **Accepted two data-quality decisions after checking the tables.** (a) Belief in God was not asked in Spain in 2007, so that wave is skipped for believing. (b) In 2000 nobody is coded "do not belong to a denomination" (99% Catholic), so that answer was evidently not offered. Claude excluded 2000 from belonging instead of treating 99% as real.
-5. **Kept the CIS comparison only as a direction check.** Claude brought in recent CIS figures (about 55% Catholic in 2025) and flagged that CIS asks a different, self-definition question ("católico practicante / no practicante / ateo..."). I kept it as evidence about the direction of change, not the level, as the scenario says.
-6. *(add yours: e.g. what you changed in SCENARIO_2036.md, whether you agree with the "lower half of the range" conclusion, anything you rewrote)*
+1. **Changed the data plan twice.** Claude first pointed me to the EVS Trend File (ZA7503, GESIS) and flagged that the "EVS/WVS Joint Dataset 2017–2022" (ZA7505) has only one wave, so it cannot meet the "at least three waves" rule. My GESIS registration then failed. Claude pointed out that the assignment also allows WVSA, and I downloaded the WVS Trend File 1981–2022 myself. **So the analysis uses WVS, not EVS.** Trade-off I accepted: Spain has five WVS waves (1990–2011) but no 2017 wave, so the forecast reaches 25 years ahead. This is stated as a limitation.
+2. **Chose the country myself.** Claude offered Spain, Ukraine, Great Britain and the Netherlands with trade-offs. I took Spain: a Catholic country secularising fast, and not the British example from the lecture.
+3. **Verified the waves outside the dataset (prompt 9)** before trusting them (see section 4, second check).
+4. **Accepted one data decision:** belief in God was not asked in Spain in 2007, so that wave is skipped for believing.
+5. **Caught and reversed a wrong AI claim (prompt 12).** Claude had excluded 2000 from belonging, claiming the questionnaire had no "do not belong" answer. The independent review showed this was false (see section 4, third check). Belonging for 2000 is now included (84.1%), and the 2036 belonging range changed from 59.0–71.8% to 58.8–72.4%.
+6. **Accepted the other review fixes (prompt 14)**, after reading the review:
+   - the cohort-replacement variant B is now labelled "central", not "most likely", because the back-cast shows it over-predicts;
+   - for practice, variant C (about 6%) is named as the more credible value;
+   - causal statements in the scenario are now framed as likely reasons (Voas's "fuzzy fidelity");
+   - "practice falls fastest" is qualified: relatively yes, in percentage points belief falls more;
+   - sources were added for migration (NBC News; Funcas) and the "youth revival" debate (El Debate), plus the opposite Funcas/ESS figure for 18–29-year-olds;
+   - the dataset citation was corrected to the WVS recommended form;
+   - minor fixes: history of the 1920s cohort, notebook labels, the composition caveat for young decade cohorts.
+7. **Used Claude's feedback on my own forecast (prompts 13–14).** I wrote MY_FORECAST.md myself (draft = prompt 13) and asked Claude to check it. I accepted its corrections:
+   - (a) "cohort replacement sets only the minimum *decline*", not "the lower bound";
+   - (b) the cleaner 1950s cohort example for practice (34% → 17%, 1995–2011) instead of the 1970s cohort, which in 1990 was only aged 18–20;
+   - (c) the CIS 55% counts only Catholics, and Funcas reports it has stabilised in the last two years, so I raised the bottom of my belonging range from 50% to 52% and said why;
+   - (d) named Funcas/ESS as the source of the 18-point drop;
+   - (e) shortened the text.
+   
+   I asked Claude to apply these edits to my text. The numbers and the arguments are mine.
 
 ## 4. One claim I checked
 
 - **Claim (from Claude, used in the scenario):** people leave religion within their lifetimes too, not only through generational replacement. Among Spaniards born 1973–1984, the share identifying as Catholic fell from 60% to 42% between 2002 and 2024.
 - **Source checked against:** Funcas, *Notas de coyuntura social* "Poco más de la mitad de los españoles se reconoce como católico" (Dirección de Estudios Sociales, 2025), section on generations, graph 3 (European Social Survey data): https://www.funcas.es/wp-content/uploads/2025/05/Notas-de-Coyuntura-Social_mayo-20251.pdf. Also against my own WVS table `outputs/tables/cohort_x_wave_belong.csv`.
-- **Result:** Confirmed. The note gives exactly 60% → 42% for that cohort, 2002–2024. My own WVS data show the same direction for the 1970s cohort (belonging 79% in 1990 → 69% in 2011), but on a different survey and question, so only the direction is comparable. <!-- TODO Rina: open the PDF yourself and confirm before submitting -->
+- **Result:** Confirmed. The note gives exactly 60% → 42% for that cohort, 2002–2024. My own WVS data show the same direction for the 1970s cohort (belonging 79% in 1990 → 69% in 2011), but on a different survey and question, so only the direction is comparable.
 
 **Second check: do the five Spanish WVS waves really exist?**
 
 - **Claim (from Claude):** Spain has WVS waves in 1990, 1995, 2000, 2007 and 2011, with N = 1510 / 1211 / 1209 / 1200 / 1189.
 - **Source checked against:** IHSN Central Data Catalog, which has a separate catalogue entry per national WVS survey, independent of the trend file I analysed: ESP_1990_WVS-W2 (catalog/9078), ESP_1995_WVS-W3 (catalog/9102), ESP_2000 Wave 4 (catalog/9155), ESP_2007_WVS-W5 (catalog/9000), ESP_2011_WVS-W6 (catalog/9037), all at https://catalog.ihsn.org/catalog/.
-- **Result:** Confirmed. All five surveys are listed. Sample sizes match for 1990 (1510), 1995 (1211), 2007 (1200) and 2011 (1189); the 2000 entry shows fieldwork dates (6–13 Nov 2000) but no N on the page I saw. The 1990 entry also lets me check two numbers: belief in God 85.7% (1201 of 1402 valid, unweighted) vs my weighted 85.5%; "no denomination" 16.2%, i.e. belonging 83.8% vs my 83.7%.
+- **Result:** Confirmed. All five surveys are listed. Sample sizes match for 1990 (1510), 1995 (1211), 2007 (1200) and 2011 (1189); the 2000 entry shows fieldwork dates 6–13 Nov 2000 and N = 1209, also matching. The 1990 entry also lets me check two numbers: belief in God 85.7% (1201 of 1402 valid, unweighted) vs my weighted 85.5%; "no denomination" 16.2%, i.e. belonging 83.8% vs my 83.7%.
+
+**Third check: a claim that turned out to be wrong**
+
+- **Claim (from Claude, in the first version of the notebook, README and figure 2):** "In 2000 nobody is coded 'do not belong', so the questionnaire did not offer that answer; belonging for 2000 is not comparable."
+- **Source checked against:** the original Spain 2000 national WVS file in the IHSN catalogue, variable V184 "Do you belong to a religious denomination?" (https://catalog.ihsn.org/catalog/9155/variable/F3/V1112?name=V184), and the detailed variable F025_WVS in the trend file.
+- **Result:** **False.** The national file lists "None" = 188 respondents (15.7%). In the trend file the detailed variable F025_WVS codes the same 188 as "Non-religious", but the harmonised F025 codes them as Roman Catholic, a harmonisation artefact. Fixed: those 188 are now coded as not belonging.
 
